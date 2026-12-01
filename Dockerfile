@@ -21,11 +21,11 @@ RUN apt-get update && \
 
 WORKDIR /app
 
-# Copy binary and documentation from builder stage
-COPY --from=builder --chown=appuser:appgroup /${BINARY_NAME} /app/${BINARY_NAME}
+# Copy binary from builder stage to a fixed path so exec-form ENTRYPOINT works
+COPY --from=builder --chown=appuser:appgroup /${BINARY_NAME} /app/aav
 
 # Switch to non-root user
 USER appuser
 
 # Run the application
-CMD ["./${BINARY_NAME}"]
+ENTRYPOINT ["/app/aav"]
