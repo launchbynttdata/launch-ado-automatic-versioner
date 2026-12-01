@@ -17,7 +17,7 @@ repos:
       - id: requirements-txt-fixer
 
   - repo: https://github.com/golangci/golangci-lint
-    rev: e8f621973e2dfce68b7839ff16affa09cb103239 # v2.11.2
+    rev: 25c5369a93aacb8cccea0d46e1569ca4a194564d # v2.15.0
     hooks:
       - id: golangci-lint
 
@@ -50,6 +50,6 @@ repos:
       - id: go-sec
         name: go security check
         language: system
-        entry: bash -c 'go install github.com/securego/gosec/v2/cmd/gosec && gosec ./...'
+        entry: bash -c 'go run github.com/securego/gosec/v2/cmd/gosec ./...'
         pass_filenames: false
         types: [go]
