@@ -25,3 +25,13 @@ updates:
         applies-to: version-updates
         patterns:
           - "*"
+  # Enable digest/version updates for Docker base images
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      docker:
+        applies-to: version-updates
+        patterns:
+          - "*"

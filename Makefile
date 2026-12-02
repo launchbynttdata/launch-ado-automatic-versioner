@@ -11,9 +11,6 @@ REQUIRED_GO_VERSION := $(shell awk '/^go[[:space:]]+/ {print $$2; exit}' go.mod)
 BINARY_NAME := aav
 BUILD_DIR := ./bin
 MAIN_DIR ?= .
-GOVULNCHECK_VERSION ?= 1.1.4
-GOLANGCI_LINT_VERSION ?= v2.11.2
-GOSEC_VERSION ?= v2.21.0
 AAV_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 AAV_BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 LD_FLAGS := -s -w \
@@ -148,10 +145,10 @@ deps:
 	go mod download
 	$(call print_info,Verifying dependencies...)
 	@go mod verify || (echo "$(YELLOW)Module cache corrupted, cleaning and retrying...$(NC)" && go clean -modcache && go mod download && go mod verify)
-	$(call print_info,Installing Go tools...)
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint
-	go install github.com/securego/gosec/v2/cmd/gosec
-	go install golang.org/x/vuln/cmd/govulncheck@latest
+	$(call print_info,Installing Go tools pinned in go.mod...)
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$$(go list -m -f '{{.Version}}' github.com/golangci/golangci-lint/v2)
+	go install github.com/securego/gosec/v2/cmd/gosec@$$(go list -m -f '{{.Version}}' github.com/securego/gosec/v2)
+	go install golang.org/x/vuln/cmd/govulncheck@$$(go list -m -f '{{.Version}}' golang.org/x/vuln)
 	$(call print_success,Dependencies ready!)
 
 ## verify: Verify the module and dependencies

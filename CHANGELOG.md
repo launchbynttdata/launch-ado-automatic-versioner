@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Structured exit codes for `pr-label`: `3` for semantic validation failures (invalid PR title without fallback); `2` for ADO API failures. Other subcommands still typically exit `1`.
 - Documented PR-title scope (title only, not description), `!` as the practical breaking-change marker, and rejection of unknown commit types.
 
+### Fixed
+
+- Fixed `Dockerfile` runtime command by copying the built binary to `/app/aav` and using `ENTRYPOINT ["/app/aav"]` instead of unexpanded `CMD ["./${BINARY_NAME}"]` (#48).
+
 ### Removed
 
 - **BREAKING:** Removed the `--token` CLI flag so tokens are never exposed in process arguments (`ps` / `/proc`). Pass credentials via the `AAV_TOKEN` environment variable or pipe them over standard input with `--token-stdin`.
