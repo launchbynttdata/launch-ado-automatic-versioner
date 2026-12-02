@@ -30,30 +30,35 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 echo -e "${YELLOW}Installing Go tools and dependencies...${NC}"
 (cd "$PROJECT_ROOT" && make deps)
 
-# Install pre-commit if not present
-PRE_COMMIT_VERSION="4.5.0"
-if ! command -v pre-commit &> /dev/null; then
-    echo -e "${YELLOW}Installing pre-commit==${PRE_COMMIT_VERSION}...${NC}"
-    if command -v mise &> /dev/null; then
-        mise install pre-commit@"${PRE_COMMIT_VERSION}"
-    elif command -v pip3 &> /dev/null; then
-        pip3 install "pre-commit==${PRE_COMMIT_VERSION}"
-    elif command -v pip &> /dev/null; then
-        pip install "pre-commit==${PRE_COMMIT_VERSION}"
-    else
-        echo -e "${YELLOW}Note: mise/pip not found. Please install pre-commit==${PRE_COMMIT_VERSION} manually.${NC}"
-        echo -e "${YELLOW}Visit: https://pre-commit.com/#install${NC}"
-    fi
-else
-    echo -e "${GREEN}pre-commit is already installed${NC}"
+# Install and configure pre-commit hooks using the version pinned in .tool-versions
+PRE_COMMIT_VERSION=$(awk '$1 == "pre-commit" {print $2; exit}' "$PROJECT_ROOT/.tool-versions")
+if [ -z "$PRE_COMMIT_VERSION" ]; then
+    echo -e "${RED}Error: pre-commit version not found in .tool-versions${NC}"
+    exit 1
 fi
 
-# Install pre-commit hooks
 if command -v pre-commit &> /dev/null; then
+    echo -e "${GREEN}pre-commit is already installed${NC}"
     echo -e "${YELLOW}Installing pre-commit hooks...${NC}"
-    pre-commit install
+    (cd "$PROJECT_ROOT" && pre-commit install)
+elif command -v mise &> /dev/null; then
+    echo -e "${YELLOW}Installing pre-commit==${PRE_COMMIT_VERSION} via mise...${NC}"
+    mise install pre-commit@"${PRE_COMMIT_VERSION}"
+    echo -e "${YELLOW}Installing pre-commit hooks...${NC}"
+    (cd "$PROJECT_ROOT" && mise exec pre-commit@"${PRE_COMMIT_VERSION}" -- pre-commit install)
+elif command -v pip3 &> /dev/null; then
+    echo -e "${YELLOW}Installing pre-commit==${PRE_COMMIT_VERSION} via pip3...${NC}"
+    pip3 install "pre-commit==${PRE_COMMIT_VERSION}"
+    echo -e "${YELLOW}Installing pre-commit hooks...${NC}"
+    (cd "$PROJECT_ROOT" && pre-commit install)
+elif command -v pip &> /dev/null; then
+    echo -e "${YELLOW}Installing pre-commit==${PRE_COMMIT_VERSION} via pip...${NC}"
+    pip install "pre-commit==${PRE_COMMIT_VERSION}"
+    echo -e "${YELLOW}Installing pre-commit hooks...${NC}"
+    (cd "$PROJECT_ROOT" && pre-commit install)
 else
-    echo -e "${YELLOW}Skipping pre-commit hooks installation (pre-commit not found)${NC}"
+    echo -e "${YELLOW}Note: mise/pip not found. Please install pre-commit==${PRE_COMMIT_VERSION} manually.${NC}"
+    echo -e "${YELLOW}Visit: https://pre-commit.com/#install${NC}"
 fi
 
 # Create .env file from example if it doesn't exist

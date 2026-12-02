@@ -6,8 +6,9 @@ This guide helps you test the GoReleaser setup locally before pushing tags.
 
 Install GoReleaser v2 via a package manager (matching the version configured in `.github/workflows/release.yml` when testing release parity) or see the [official GoReleaser installation guide](https://goreleaser.com/install/) for verified archives and Linux `.deb`/`.rpm` packages:
 ```bash
-# mise (macOS / Linux)
-mise use -g goreleaser@latest
+# mise (macOS / Linux — reads the version pinned in .github/workflows/release.yml)
+GORELEASER_VER=$(awk '$1 == "version:" {sub(/^v/, "", $2); print $2; exit}' .github/workflows/release.yml)
+mise use -g "goreleaser@${GORELEASER_VER}"
 
 # Homebrew (macOS / Linux)
 brew install goreleaser

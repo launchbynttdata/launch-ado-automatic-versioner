@@ -68,7 +68,7 @@ go build -o ./bin/app ./
 
 - Follow the [Go Code Review Comments](https://github.com/golang/go/wiki/CodeReviewComments)
 - Use `gofmt` to format your code
-- Run `golangci-lint run` before submitting
+- Run `golangci-lint run` before submitting (when updating `golangci-lint`, keep `go.mod`, `.github/workflows/ci.yml`, and `.pre-commit-config.yaml` on the same version)
 - Write meaningful commit messages
 
 ### Testing

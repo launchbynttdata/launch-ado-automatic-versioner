@@ -4,6 +4,7 @@ go 1.27.4
 
 require (
 	github.com/blang/semver/v4 v4.0.0
+	// Keep golangci-lint version aligned in .github/workflows/ci.yml and .pre-commit-config.yaml.
 	github.com/golangci/golangci-lint/v2 v2.15.0
 	github.com/leodido/go-conventionalcommits v0.13.0
 	github.com/microsoft/azure-devops-go-api/azuredevops/v7 v7.1.0
