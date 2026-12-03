@@ -37,7 +37,7 @@ builds:
 
     # Linker flags for smaller binaries and version info
     ldflags:
-      - "-s -w -X github.com/launchbynttdata/launch-ado-automatic-versioner/internal/version.Version={{.Version}} -X github.com/launchbynttdata/launch-ado-automatic-versioner/internal/version.BuildDate={{.Date}}"
+      - "-s -w -X github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/version.Version={{.Version}} -X github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/version.BuildDate={{.Date}}"
 
 archives:
   - id: "default"
@@ -69,16 +69,22 @@ changelog:
       - "^test:"
       - "^ci:"
       - "^chore:"
+      - "^chore\\([^)]*\\):"
       - "^style:"
+      - "^build\\(deps\\):"
+      - "^Bump "
       - Merge pull request
       - Merge branch
   groups:
-    - title: Features
-      regexp: "^.*feat[(\\w)]*:+.*$"
+    - title: 'Breaking Changes'
+      regexp: '^.*?\w+(\([^)]*\))?!:+.*$'
       order: 0
-    - title: 'Bug fixes'
-      regexp: "^.*fix[(\\w)]*:+.*$"
+    - title: Features
+      regexp: '^.*?feat(\([^)]*\))?:+.*$'
       order: 1
+    - title: 'Bug fixes'
+      regexp: '^.*?fix(\([^)]*\))?:+.*$'
+      order: 2
     - title: Others
       order: 999
 
