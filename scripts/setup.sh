@@ -55,16 +55,16 @@ install_pre_commit_hooks() {
     if [ -n "$py_cmd" ]; then
         echo -e "${YELLOW}Installing pre-commit hooks...${NC}"
         (cd "$PROJECT_ROOT" && "$py_cmd" -m pre_commit install)
+        echo -e "${YELLOW}Note: pre-commit hooks installed, but 'pre-commit' is not on PATH; add pip's script directory to PATH to run 'pre-commit' directly${NC}"
     else
-        echo -e "${YELLOW}Skipping pre-commit hooks installation (pre-commit not found; ensure pip's script directory is on PATH and run 'pre-commit install')${NC}"
+        echo -e "${YELLOW}Skipping pre-commit hooks installation (pre-commit ${expected_version} not found on PATH or via python -m pre_commit; ensure pip's script directory is on PATH and run 'pre-commit install')${NC}"
     fi
 }
 
 # Install and configure pre-commit hooks (reading pinned version from .tool-versions only if needed)
 if command -v pre-commit &> /dev/null; then
     echo -e "${GREEN}pre-commit is already installed${NC}"
-    echo -e "${YELLOW}Installing pre-commit hooks...${NC}"
-    (cd "$PROJECT_ROOT" && pre-commit install)
+    install_pre_commit_hooks ""
 else
     if [ ! -f "$PROJECT_ROOT/.tool-versions" ]; then
         echo -e "${RED}Error: .tool-versions file not found${NC}"
@@ -85,13 +85,19 @@ else
     elif command -v pip3 &> /dev/null; then
         echo -e "${YELLOW}Installing pre-commit==${PRE_COMMIT_VERSION} via pip3...${NC}"
         pip_bin="$(command -v pip3)"
-        pip3 install "pre-commit==${PRE_COMMIT_VERSION}"
-        install_pre_commit_hooks "$PRE_COMMIT_VERSION" "$(dirname "$pip_bin")/python3" python3
+        if ! pip3 install "pre-commit==${PRE_COMMIT_VERSION}"; then
+            echo -e "${YELLOW}Warning: pip3 install failed (for example PEP 668 externally-managed-environment); install pre-commit==${PRE_COMMIT_VERSION} via mise or pipx and run 'pre-commit install'${NC}"
+        else
+            install_pre_commit_hooks "$PRE_COMMIT_VERSION" "$(dirname "$pip_bin")/python3" python3
+        fi
     elif command -v pip &> /dev/null; then
         echo -e "${YELLOW}Installing pre-commit==${PRE_COMMIT_VERSION} via pip...${NC}"
         pip_bin="$(command -v pip)"
-        pip install "pre-commit==${PRE_COMMIT_VERSION}"
-        install_pre_commit_hooks "$PRE_COMMIT_VERSION" "$(dirname "$pip_bin")/python" "$(dirname "$pip_bin")/python3" python python3
+        if ! pip install "pre-commit==${PRE_COMMIT_VERSION}"; then
+            echo -e "${YELLOW}Warning: pip install failed (for example PEP 668 externally-managed-environment); install pre-commit==${PRE_COMMIT_VERSION} via mise or pipx and run 'pre-commit install'${NC}"
+        else
+            install_pre_commit_hooks "$PRE_COMMIT_VERSION" "$(dirname "$pip_bin")/python" "$(dirname "$pip_bin")/python3" python python3
+        fi
     else
         echo -e "${YELLOW}Note: mise/pip not found. Please install pre-commit==${PRE_COMMIT_VERSION} manually.${NC}"
         echo -e "${YELLOW}Visit: https://pre-commit.com/#install${NC}"
