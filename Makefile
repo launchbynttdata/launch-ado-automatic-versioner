@@ -146,9 +146,9 @@ deps:
 	$(call print_info,Verifying dependencies...)
 	@go mod verify || (echo "$(YELLOW)Module cache corrupted, cleaning and retrying...$(NC)" && go clean -modcache && go mod download && go mod verify)
 	$(call print_info,Installing Go tools pinned in go.mod...)
-	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$$(go list -m -f '{{.Version}}' github.com/golangci/golangci-lint/v2)
-	go install github.com/securego/gosec/v2/cmd/gosec@$$(go list -m -f '{{.Version}}' github.com/securego/gosec/v2)
-	go install golang.org/x/vuln/cmd/govulncheck@$$(go list -m -f '{{.Version}}' golang.org/x/vuln)
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint
+	go install github.com/securego/gosec/v2/cmd/gosec
+	go install golang.org/x/vuln/cmd/govulncheck
 	$(call print_success,Dependencies ready!)
 
 ## verify: Verify the module and dependencies
