@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-07
+
 ### Added
 
 - `--token-stdin` flag to read the Azure DevOps token from standard input (up to 64 KiB, trimmed) alongside `AAV_TOKEN`, with `AAV_TOKEN` taking precedence and redacted conflict logging.
@@ -15,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Azure Pipelines `##vso[task.logissue type=warning;]` output when branch-name fallback is used.
 - Structured exit codes for `pr-label`: `3` for semantic validation failures (invalid PR title without fallback); `2` for ADO API failures. Other subcommands still typically exit `1`.
 - Documented PR-title scope (title only, not description), `!` as the practical breaking-change marker, and rejection of unknown commit types.
+
+### Changed
+
+- **BREAKING:** Updated Go module path to `github.com/launchbynttdata/launch-ado-automatic-versioner/v2` for Go v2 semantic import versioning (install via `go install github.com/launchbynttdata/launch-ado-automatic-versioner/v2@v2.0.0`).
+- Updated minimum Go toolchain version and Docker builder base image (`golang:1.27.4`, pinned by SHA-256 digest) to Go `1.27.4`.
+- Updated Docker runtime base image from `ubuntu:24.04` to `ubuntu:26.04` LTS (pinned by SHA-256 digest).
 
 ### Fixed
 
@@ -26,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- Validated and canonicalized `AAV_ORG_URL` / `--org-url` (requiring HTTPS on default port 443 with no userinfo, query, fragment, IP literals, or relative segments) and enforced trusted-host binding: when `SYSTEM_TEAMFOUNDATIONCOLLECTIONURI` is set, the organization URL must match the same Azure DevOps Services organization (`dev.azure.com/<org>` and `<org>.visualstudio.com` treated as equivalent) or the exact custom HTTPS host (replacing default cloud hosts); when unset, only official Microsoft Azure DevOps Services cloud endpoints (`dev.azure.com/<org>` and `<org>.visualstudio.com`) are accepted (documented as defense-in-depth for `AAV_ORG_URL` / `--org-url` inputs rather than process-environment control).
+- **BREAKING:** Validated and canonicalized `AAV_ORG_URL` / `--org-url` (requiring HTTPS on default port 443 with no userinfo, query, fragment, IP literals, or relative segments) and enforced trusted-host binding: when `SYSTEM_TEAMFOUNDATIONCOLLECTIONURI` is set, the organization URL must match the same Azure DevOps Services organization (`dev.azure.com/<org>` and `<org>.visualstudio.com` treated as equivalent) or the exact custom HTTPS host (replacing default cloud hosts); when unset, only official Microsoft Azure DevOps Services cloud endpoints (`dev.azure.com/<org>` and `<org>.visualstudio.com`) are accepted (documented as defense-in-depth for `AAV_ORG_URL` / `--org-url` inputs rather than process-environment control).
 - Replaced userinfo-embedded PAT clone URLs in the integration test harness (`integration/cli_test.go`) with credential-free repository URLs and child-process-scoped `GIT_CONFIG_*` `http.extraHeader` authentication so secrets are never written to `.git/config` or child-process `argv`.
 
 ## [1.1.0] - 2025-12-16

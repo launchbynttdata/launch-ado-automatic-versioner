@@ -57,8 +57,9 @@ pr:
       - '*'
 
 variables:
-  AAV_VERSION: '1.1.3'
-  AAV_SHA256: '0e170390fdb52ec8f3abcc4be83504ae0cbbd8aa1c7c383ccf6788ce8362f1de'
+  AAV_VERSION: '2.0.0'
+  # Replace with the Linux_x86_64.tar.gz SHA-256 from https://github.com/launchbynttdata/launch-ado-automatic-versioner/releases/download/v2.0.0/checksums.txt
+  AAV_SHA256: '<sha256-from-v2.0.0-checksums.txt>'
   AAV_ORG_URL: $(System.TeamFoundationCollectionUri)
   AAV_PROJECT: $(System.TeamProject)
   AAV_REPO: $(Build.Repository.Name)
@@ -93,8 +94,6 @@ stages:
               AAV_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
 
           # Optional: derive bump from conventional commit PR titles
-          # Requires an aav release that includes --use-pr-title support.
-          # The pinned v1.1.3 archive predates that option.
           # - script: |
           #     set -euo pipefail
           #     "$(Agent.TempDirectory)/aav" pr-label
@@ -105,8 +104,6 @@ stages:
           #     AAV_USE_PR_TITLE: 'true'
           #
           # Optional: PR title preferred, branch prefix fallback on invalid titles
-          # Requires an aav release that includes --allow-branch-name-fallback support.
-          # The pinned v1.1.3 archive predates that option.
           # - script: |
           #     set -euo pipefail
           #     "$(Agent.TempDirectory)/aav" pr-label

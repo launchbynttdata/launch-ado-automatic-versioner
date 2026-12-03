@@ -51,10 +51,10 @@ git checkout main
 git pull origin main
 
 # Tag the release
-git tag -a v0.1.0 -m "Initial release v0.1.0"
+git tag -a v2.0.0 -m "Release v2.0.0"
 
 # Push the tag to trigger the release workflow
-git push origin v0.1.0
+git push origin v2.0.0
 ```
 
 ### 2. Monitor the Release
@@ -78,11 +78,11 @@ The configuration builds for:
 
 ## Binary Names
 
-Generated binaries follow this pattern:
+Generated archives follow this pattern:
 ```
-ai-code-template-go_v0.1.0_Darwin_arm64.tar.gz
-ai-code-template-go_v0.1.0_Linux_x86_64.tar.gz
-ai-code-template-go_v0.1.0_Windows_x86_64.zip
+launch-ado-automatic-versioner_2.0.0_Darwin_arm64.tar.gz
+launch-ado-automatic-versioner_2.0.0_Linux_x86_64.tar.gz
+launch-ado-automatic-versioner_2.0.0_Windows_x86_64.tar.gz
 ```
 
 ## Troubleshooting
@@ -103,14 +103,14 @@ ai-code-template-go_v0.1.0_Windows_x86_64.zip
 
 4. **Missing version information**
    - The ldflags in `.goreleaser.yml` inject version info
-   - Test with `./binary --version` after building
+   - Test with `./launch-ado-automatic-versioner version` (or `--version`) after building
 
 ### Debug Tips
 
 1. **Test locally first**:
    ```bash
    goreleaser build --snapshot --clean
-   ./dist/ai-code-template-go_linux_amd64_v1/ai-code-template-go --version
+   ./dist/default_linux_amd64_v1/launch-ado-automatic-versioner version
    ```
 
 2. **Check workflow logs** in GitHub Actions
@@ -132,8 +132,8 @@ ai-code-template-go_v0.1.0_Windows_x86_64.zip
 git tag
 
 # Delete a local tag
-git tag -d v0.1.0
+git tag -d v2.0.0-rc1
 
 # Delete a remote tag (be careful!)
-git push --delete origin v0.1.0
+git push --delete origin v2.0.0-rc1
 ```
