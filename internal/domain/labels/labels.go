@@ -3,7 +3,7 @@ package labels
 import (
 	"strings"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
 )
 
 // Resolver centralizes derivation of semver labels and conflict decisions.

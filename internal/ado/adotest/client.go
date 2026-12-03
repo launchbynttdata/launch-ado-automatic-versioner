@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/ado"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/ado"
 )
 
 const tagRefPrefix = "refs/tags/"

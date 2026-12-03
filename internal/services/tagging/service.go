@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/ado"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/tagplan"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/ado"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/tagplan"
 )
 
 const tagRefPrefix = "refs/tags/"

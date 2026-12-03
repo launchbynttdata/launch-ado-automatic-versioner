@@ -1,4 +1,4 @@
-module github.com/launchbynttdata/launch-ado-automatic-versioner
+module github.com/launchbynttdata/launch-ado-automatic-versioner/v2
 
 go 1.27.4
 

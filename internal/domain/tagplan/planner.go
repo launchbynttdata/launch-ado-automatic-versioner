@@ -8,7 +8,7 @@ import (
 
 	semver "github.com/blang/semver/v4"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
 )
 
 // Mode represents the tag creation mode supported by the planner.

@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/ado"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/branchmap"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/labels"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/prtitle"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/ado"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/branchmap"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/labels"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/prtitle"
 )
 
 func TestApplyAddsLabelWhenMissing(t *testing.T) {
