@@ -65,9 +65,20 @@ git push origin v2.0.0
 ### 3. Verify Release Artifacts
 The release should include:
 - Binary archives for each platform
-- Checksums file
+- Checksums file (`checksums.txt`)
+- Signed SLSA build provenance bundle (`attestation.jsonl`)
 - Automated changelog
 - Release notes
+
+To verify a downloaded release archive against the published Sigstore bundle (without needing a GitHub token or GitHub API call):
+```bash
+gh attestation verify launch-ado-automatic-versioner_2.0.0_Linux_x86_64.tar.gz \
+  --repo launchbynttdata/launch-ado-automatic-versioner \
+  --signer-workflow launchbynttdata/launch-ado-automatic-versioner/.github/workflows/release.yml \
+  --source-ref refs/tags/v2.0.0 \
+  --deny-self-hosted-runners \
+  --bundle attestation.jsonl
+```
 
 ## Supported Platforms
 
@@ -98,7 +109,7 @@ launch-ado-automatic-versioner_2.0.0_Windows_x86_64.tar.gz
    - Run `goreleaser check` locally
 
 3. **"Permission denied" on GitHub**
-   - Ensure the workflow has `contents: write` permissions
+   - Ensure the workflow has `contents: write`, `id-token: write`, and `attestations: write` permissions
    - Check that `GITHUB_TOKEN` is properly configured
 
 4. **Missing version information**
