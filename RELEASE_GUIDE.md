@@ -45,6 +45,8 @@ goreleaser release --snapshot --clean
 ## Release Process
 
 ### 1. Create a Release Tag
+Release tags must point to a commit on `main` (enforced by `.github/workflows/release.yml`). Repository tag rulesets restrict tag creation to repository administrators and prevent moving or deleting published tags.
+
 ```bash
 # Ensure you're on main branch
 git checkout main
@@ -60,9 +62,10 @@ git push origin v2.0.0
 ### 2. Monitor the Release
 - Go to GitHub Actions tab in your repository
 - Watch the "Release" workflow:
-  1. GoReleaser builds artifacts and creates a **draft** release (`draft: true` in `.goreleaser.yml`).
-  2. `actions/attest` signs the release archives and `checksums.txt` into `attestation.jsonl`.
-  3. The final step uploads `attestation.jsonl` and publishes the draft (`gh release edit <tag> --draft=false`). If attestation or upload fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
+  1. `Verify tag is on main` confirms the checked-out commit matches the tag and is an ancestor of `main`.
+  2. GoReleaser builds artifacts and creates a **draft** release (`draft: true` in `.goreleaser.yml`).
+  3. `actions/attest` signs the release archives and `checksums.txt` into `attestation.jsonl`.
+  4. The final step uploads `attestation.jsonl` and publishes the draft (`gh release edit <tag> --draft=false`). If attestation or upload fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
 - Check the Releases page to confirm the release is published with `attestation.jsonl` attached
 
 ### 3. Verify Release Artifacts
@@ -147,13 +150,12 @@ launch-ado-automatic-versioner_2.0.0_Windows_x86_64.tar.gz
 - `v1.0.0-rc.1` - Release candidate
 
 ### Tag Management
+Pushed remote tags are immutable under repository tag protection. Only delete a local tag before pushing it to `origin`:
+
 ```bash
 # List all tags
 git tag
 
-# Delete a local tag
+# Delete a local tag (before pushing)
 git tag -d v1.0.0-rc.1
-
-# Delete a remote tag (be careful!)
-git push --delete origin v1.0.0-rc.1
 ```
