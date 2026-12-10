@@ -1,5 +1,7 @@
 # AAV – ADO Automatic Versioner
 
+[![Latest Release](https://img.shields.io/github/v/release/launchbynttdata/launch-ado-automatic-versioner?label=latest%20release)](https://github.com/launchbynttdata/launch-ado-automatic-versioner/releases/latest)
+
 `aav` is a Go-based CLI that keeps Azure DevOps (ADO) repositories on semantic-versioning rails. It reads bump intent from branch names and pull-request labels, propagates that intent through merge validation, and creates annotated SemVer release or RC tags directly in ADO Git.
 
 ## Key Features
@@ -36,15 +38,43 @@ AAV_TAGGER_NAME="Build Bot" AAV_TAGGER_EMAIL=ci@example.com ./bin/aav create-tag
 
 ### Running in Azure Pipelines
 
-- **Trust boundary & least privilege**: Never execute `aav` from an untrusted pull-request checkout (`go run ./cmd/aav`) inside a job that holds credentials able to mutate pull-request or repository state. Instead, download a pinned release archive and verify **both** its SHA-256 digest (`sha256sum -c`) and its signed SLSA build provenance attestation (`gh attestation verify`) before executing the binary, inside a `checkout: none` job. Because `aav pr-label` operates solely through the Azure DevOps REST API and pipeline metadata, untrusted pull-request code is never present in the credentialed workspace. If your pipeline also compiles or tests the pull request, run those steps in a separate job without `AAV_TOKEN` or `System.AccessToken`.
+- **Trust boundary & least privilege**: Never execute `aav` from an untrusted pull-request checkout (`go run ./cmd/aav`) inside a job that holds credentials able to mutate pull-request or repository state. Instead, download a pinned release archive and verify **both** its SHA-256 digest (`sha256sum -c`) and its signed SLSA build provenance attestation (`gh attestation verify`) before executing the binary, inside a `checkout: none` job. Because `aav pr-label` needs only the Azure DevOps REST API and pipeline metadata, the job can use `checkout: none`, so untrusted pull-request code is never present in the credentialed workspace. If your pipeline also compiles or tests the pull request, run those steps in a separate job without `AAV_TOKEN` or `System.AccessToken`.
 - **Pipeline definition boundary**: In Azure Repos PR validation, the pipeline YAML can be evaluated from the pull request's merge ref. If contributors can edit that YAML in PRs, they can also alter these controls. Teams that need a hard boundary should enforce required templates (`extends`) and/or protected resources so untrusted PR authors cannot relax credentialed-job safeguards.
 - **Safe parameter passing**: Map Azure Pipelines expressions (such as `$(System.PullRequest.SourceBranch)`) into `AAV_*` environment variables via the step's `env:` block rather than interpolating them directly into shell scripts.
 - **PR validation**: call `aav pr-label` in a dedicated `checkout: none` job before policy evaluation. Give the job identity only the repository permissions needed to read and label pull requests (`Contribute to pull requests`).
-- **Release permission scope**: the release tagging job also needs repository permission to create Git tags (for example, `Create tag`) in addition to PR-labeling permissions.
-- **Pinned archive & provenance scope**: replace `<version>` with a `v2.0.0+` release (without the leading `v`, for example `2.0.0`) and `<sha256-from-checksums.txt>` with the matching `Linux_x86_64.tar.gz` digest from that release's `checksums.txt`. The install step verifies both the pinned SHA-256 digest and the release's `attestation.jsonl` Sigstore bundle (which needs no GitHub token or GitHub API call, though full air-gapped verification also requires `--custom-trusted-root`). `gh` CLI must be installed on the agent (preinstalled on Microsoft-hosted Ubuntu agents). Use the matching archive name and digest on ARM or Windows agents.
+- **Release permission scope**: the release tagging job (`TagRelease`) also needs repository permission to create Git tags (for example, `Create tag`) in addition to PR-labeling permissions.
+- **Pinned archive & provenance scope**: replace `<version>` with a `v2.0.0+` release (without the leading `v`, for example `2.0.0`) and `<sha256-from-checksums.txt>` with the matching `Linux_x86_64.tar.gz` digest from that release's `checksums.txt`. Each `v2.0.0+` [Latest Release](https://github.com/launchbynttdata/launch-ado-automatic-versioner/releases/latest) page prints ready-to-paste `AAV_VERSION` and `AAV_SHA256` values alongside `checksums.txt` and `attestation.jsonl`. The install step verifies both the pinned SHA-256 digest and the release's `attestation.jsonl` Sigstore bundle (which needs no GitHub token or GitHub API call, though full air-gapped verification also requires `--custom-trusted-root`). `gh` CLI must be installed on the agent (preinstalled on Microsoft-hosted Ubuntu agents). Use the matching archive name and digest on ARM or Windows agents.
 - **Main pipeline**: run `aav infer-bump` to capture bump intent, export its stdout, then invoke `aav create-tag` (release or RC mode) with that bump.
 
-#### Variables and verified install (`checkout: none` job)
+#### Finding and verifying the latest attested release
+
+When setting or updating `AAV_VERSION` and `AAV_SHA256` in a pipeline or shared template, run this lookup **locally as a maintainer** (never dynamically at runtime inside CI). You can either copy the pinned values directly from the [Latest Release page](https://github.com/launchbynttdata/launch-ado-automatic-versioner/releases/latest) or run this local `gh` command, which verifies `attestation.jsonl` over `checksums.txt` before printing the pin:
+
+```bash
+(
+  set -euo pipefail
+  TMP_LOOKUP=$(mktemp -d)
+  trap 'rm -rf "$TMP_LOOKUP"' EXIT
+  TAG=$(gh release view --repo launchbynttdata/launch-ado-automatic-versioner --json tagName --jq .tagName)
+  VERSION="${TAG#v}"
+  if ! printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' || [ "${VERSION%%.*}" -lt 2 ]; then
+    echo "Latest release (${TAG}) predates v2.0.0 SLSA attestations; pass an explicit >=2.0.0 tag." >&2
+    exit 1
+  fi
+  gh release download "$TAG" --repo launchbynttdata/launch-ado-automatic-versioner \
+    --dir "$TMP_LOOKUP" --pattern checksums.txt --pattern attestation.jsonl
+  gh attestation verify "$TMP_LOOKUP/checksums.txt" \
+    --repo launchbynttdata/launch-ado-automatic-versioner \
+    --signer-workflow launchbynttdata/launch-ado-automatic-versioner/.github/workflows/release.yml \
+    --source-ref "refs/tags/${TAG}" \
+    --deny-self-hosted-runners \
+    --bundle "$TMP_LOOKUP/attestation.jsonl"
+  SHA256=$(awk -v f="launch-ado-automatic-versioner_${VERSION}_Linux_x86_64.tar.gz" '$2 == f {print $1; count++} END {if (count != 1) exit 1}' "$TMP_LOOKUP/checksums.txt")
+  printf "AAV_VERSION: '%s'\nAAV_SHA256: '%s'\n" "$VERSION" "$SHA256"
+)
+```
+
+#### 1. Shared variables and verified install steps
 
 ```yaml
 variables:
@@ -89,70 +119,76 @@ steps:
       AGENT_TEMP_DIR: $(Agent.TempDirectory)
 ```
 
-#### PR validation step (`pr-label`)
+#### 2. PR validation job (`pr-label`)
 
 ```yaml
-# Append under steps: in the PR validation job (after installing aav above)
-steps:
-  - script: |
-      set -euo pipefail
-      "${AGENT_TEMP_DIR}/aav" pr-label
-    displayName: Apply semver label
-    env:
-      AGENT_TEMP_DIR: $(Agent.TempDirectory)
-      AAV_TOKEN: $(System.AccessToken)
-      AAV_PR_ID: $(System.PullRequest.PullRequestId)
-      AAV_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
+jobs:
+  - job: LabelPR
+    condition: eq(variables['Build.Reason'], 'PullRequest')
+    steps:
+      # First include "- checkout: none" and "Install verified aav binary" from snippet 1 above, then continue the job's steps list with:
+      - script: |
+          set -euo pipefail
+          "${AGENT_TEMP_DIR}/aav" pr-label
+        displayName: Apply semver label
+        env:
+          AGENT_TEMP_DIR: $(Agent.TempDirectory)
+          AAV_TOKEN: $(System.AccessToken)
+          AAV_PR_ID: $(System.PullRequest.PullRequestId)
+          AAV_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
 
-  # Optional: derive bump from conventional commit PR titles
-  # - script: |
-  #     set -euo pipefail
-  #     "${AGENT_TEMP_DIR}/aav" pr-label
-  #   displayName: Apply semver label from PR title
-  #   env:
-  #     AGENT_TEMP_DIR: $(Agent.TempDirectory)
-  #     AAV_TOKEN: $(System.AccessToken)
-  #     AAV_PR_ID: $(System.PullRequest.PullRequestId)
-  #     AAV_USE_PR_TITLE: 'true'
-  #
-  # Optional: PR title preferred, branch prefix fallback on invalid titles
-  # - script: |
-  #     set -euo pipefail
-  #     "${AGENT_TEMP_DIR}/aav" pr-label
-  #   displayName: Apply semver label (title with branch fallback)
-  #   env:
-  #     AGENT_TEMP_DIR: $(Agent.TempDirectory)
-  #     AAV_TOKEN: $(System.AccessToken)
-  #     AAV_PR_ID: $(System.PullRequest.PullRequestId)
-  #     AAV_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
-  #     AAV_USE_PR_TITLE: 'true'
-  #     AAV_ALLOW_BRANCH_NAME_FALLBACK: 'true'
+      # Optional: derive bump from conventional commit PR titles
+      # - script: |
+      #     set -euo pipefail
+      #     "${AGENT_TEMP_DIR}/aav" pr-label
+      #   displayName: Apply semver label from PR title
+      #   env:
+      #     AGENT_TEMP_DIR: $(Agent.TempDirectory)
+      #     AAV_TOKEN: $(System.AccessToken)
+      #     AAV_PR_ID: $(System.PullRequest.PullRequestId)
+      #     AAV_USE_PR_TITLE: 'true'
+      #
+      # Optional: PR title preferred, branch prefix fallback on invalid titles
+      # - script: |
+      #     set -euo pipefail
+      #     "${AGENT_TEMP_DIR}/aav" pr-label
+      #   displayName: Apply semver label (title with branch fallback)
+      #   env:
+      #     AGENT_TEMP_DIR: $(Agent.TempDirectory)
+      #     AAV_TOKEN: $(System.AccessToken)
+      #     AAV_PR_ID: $(System.PullRequest.PullRequestId)
+      #     AAV_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
+      #     AAV_USE_PR_TITLE: 'true'
+      #     AAV_ALLOW_BRANCH_NAME_FALLBACK: 'true'
 ```
 
-#### Post-merge release tagging steps (`infer-bump` + `create-tag`)
+#### 3. Post-merge release tagging job (`infer-bump` + `create-tag`)
 
 ```yaml
-# Append under steps: in the post-merge release job (after installing aav above)
-steps:
-  - script: |
-      set -euo pipefail
-      BUMP=$("${AGENT_TEMP_DIR}/aav" infer-bump)
-      echo "##vso[task.setvariable variable=AAV_BUMP]$BUMP"
-    displayName: Infer bump
-    env:
-      AGENT_TEMP_DIR: $(Agent.TempDirectory)
-      AAV_TOKEN: $(System.AccessToken)
-      AAV_COMMIT_SHA: $(Build.SourceVersion)
-  - script: |
-      set -euo pipefail
-      "${AGENT_TEMP_DIR}/aav" create-tag
-    displayName: Create release tag
-    env:
-      AGENT_TEMP_DIR: $(Agent.TempDirectory)
-      AAV_TOKEN: $(System.AccessToken)
-      AAV_COMMIT_SHA: $(Build.SourceVersion)
-      AAV_TAG_MODE: release
-      AAV_BUMP: $(AAV_BUMP)
+jobs:
+  - job: TagRelease
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+    steps:
+      # First include "- checkout: none" and "Install verified aav binary" from snippet 1 above, then continue the job's steps list with:
+      - script: |
+          set -euo pipefail
+          BUMP=$("${AGENT_TEMP_DIR}/aav" infer-bump)
+          echo "##vso[task.setvariable variable=AAV_BUMP]$BUMP"
+        displayName: Infer bump
+        env:
+          AGENT_TEMP_DIR: $(Agent.TempDirectory)
+          AAV_TOKEN: $(System.AccessToken)
+          AAV_COMMIT_SHA: $(Build.SourceVersion)
+      - script: |
+          set -euo pipefail
+          "${AGENT_TEMP_DIR}/aav" create-tag
+        displayName: Create release tag
+        env:
+          AGENT_TEMP_DIR: $(Agent.TempDirectory)
+          AAV_TOKEN: $(System.AccessToken)
+          AAV_COMMIT_SHA: $(Build.SourceVersion)
+          AAV_TAG_MODE: release
+          AAV_BUMP: $(AAV_BUMP)
 ```
 
 ## Configuration Reference

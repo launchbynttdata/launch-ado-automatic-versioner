@@ -65,7 +65,7 @@ git push origin v2.0.0
   1. `Verify tag is on main` confirms the checked-out commit matches the tag and is an ancestor of `main`.
   2. GoReleaser builds artifacts and creates a **draft** release (`draft: true` in `.goreleaser.yml`).
   3. `actions/attest` signs the release archives and `checksums.txt` into `attestation.jsonl`.
-  4. The final step uploads `attestation.jsonl` and publishes the draft (`gh release edit <tag> --draft=false`). If attestation or upload fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
+  4. The final step uploads `attestation.jsonl`, appends a `Pipeline Pinning & Checksums` section (computed from `dist/checksums.txt`) to the draft release body, and publishes the draft (`gh release edit <tag> --notes-file dist/release-notes.md --draft=false`). If attestation or upload fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
 - Check the Releases page to confirm the release is published with `attestation.jsonl` attached
 
 ### 3. Verify Release Artifacts
@@ -74,7 +74,7 @@ The release should include:
 - Checksums file (`checksums.txt`)
 - Signed SLSA build provenance bundle (`attestation.jsonl`)
 - Automated changelog
-- Release notes
+- Release notes (including copy-pasteable `Pipeline Pinning & Checksums`)
 
 Verify both the SHA-256 digest and the published Sigstore bundle (`--bundle` requires no GitHub token or GitHub API call; full air-gapped verification also adds `--custom-trusted-root`):
 ```bash

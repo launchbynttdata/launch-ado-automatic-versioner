@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.0.0] - 2026-12-10
 
+### Upgrading to v2.0.0
+
+1. **Pin and verify release archives in CI**: Run `aav` in a `checkout: none` job from a pinned `>=2.0.0` release archive verified with both `sha256sum -c` and `gh attestation verify --bundle` (avoid `go run` on untrusted checkouts or unpinned floating installs). Each GitHub Release page now includes ready-to-paste `AAV_VERSION` and `AAV_SHA256` values.
+2. **Replace `--token` with `AAV_TOKEN` or `--token-stdin`**: The `--token` CLI flag has been removed to keep secrets out of process arguments.
+3. **Use canonical HTTPS `AAV_ORG_URL`**: `AAV_ORG_URL` / `--org-url` must use `https://` on default port 443 and match `SYSTEM_TEAMFOUNDATIONCOLLECTIONURI` when set in Azure Pipelines (or `dev.azure.com/<org>` / `<org>.visualstudio.com` outside Pipelines).
+4. **Update Go module imports to `/v2`**: Library or `go install` callers must use `github.com/launchbynttdata/launch-ado-automatic-versioner/v2`.
+
 ### Added
 
 - `--token-stdin` flag to read the Azure DevOps token from standard input (up to 64 KiB, trimmed) alongside `AAV_TOKEN`, with `AAV_TOKEN` taking precedence and redacted conflict logging.
