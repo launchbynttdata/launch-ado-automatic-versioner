@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.0.0] - 2026-12-07
+## [2.0.0] - 2026-12-10
 
 ### Added
 
@@ -36,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **BREAKING:** Validated and canonicalized `AAV_ORG_URL` / `--org-url` (requiring HTTPS on default port 443 with no userinfo, query, fragment, IP literals, or relative segments) and enforced trusted-host binding: when `SYSTEM_TEAMFOUNDATIONCOLLECTIONURI` is set, the organization URL must match the same Azure DevOps Services organization (`dev.azure.com/<org>` and `<org>.visualstudio.com` treated as equivalent) or the exact custom HTTPS host (replacing default cloud hosts); when unset, only official Microsoft Azure DevOps Services cloud endpoints (`dev.azure.com/<org>` and `<org>.visualstudio.com`) are accepted (documented as defense-in-depth for `AAV_ORG_URL` / `--org-url` inputs rather than process-environment control).
 - Replaced userinfo-embedded PAT clone URLs in the integration test harness (`integration/cli_test.go`) with credential-free repository URLs and child-process-scoped `GIT_CONFIG_*` `http.extraHeader` authentication so secrets are never written to `.git/config` or child-process `argv`.
-- Added signed SLSA v1.0 build provenance attestations (`actions/attest`, uploaded as `attestation.jsonl`) to the release workflow so release archives and `checksums.txt` can be verified offline with `gh attestation verify`.
+- Added signed SLSA v1.0 build provenance attestations (`actions/attest`, uploaded as `attestation.jsonl`) to the release workflow so release archives and `checksums.txt` can be verified against the bundle with `gh attestation verify` without a GitHub token or GitHub API call (or offline with `--custom-trusted-root`).
 
 ## [1.1.0] - 2025-12-16
 

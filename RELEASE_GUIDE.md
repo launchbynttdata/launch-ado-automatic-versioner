@@ -59,8 +59,11 @@ git push origin v2.0.0
 
 ### 2. Monitor the Release
 - Go to GitHub Actions tab in your repository
-- Watch the "Release" workflow
-- Check the Releases page for the new release
+- Watch the "Release" workflow:
+  1. GoReleaser builds artifacts and creates a **draft** release (`draft: true` in `.goreleaser.yml`).
+  2. `actions/attest` signs the release archives and `checksums.txt` into `attestation.jsonl`.
+  3. The final step uploads `attestation.jsonl` and publishes the draft (`gh release edit <tag> --draft=false`). If attestation or upload fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
+- Check the Releases page to confirm the release is published with `attestation.jsonl` attached
 
 ### 3. Verify Release Artifacts
 The release should include:
@@ -70,8 +73,10 @@ The release should include:
 - Automated changelog
 - Release notes
 
-To verify a downloaded release archive against the published Sigstore bundle (without needing a GitHub token or GitHub API call):
+Verify both the SHA-256 digest and the published Sigstore bundle (`--bundle` requires no GitHub token or GitHub API call; full air-gapped verification also adds `--custom-trusted-root`):
 ```bash
+shasum -a 256 -c --ignore-missing checksums.txt
+
 gh attestation verify launch-ado-automatic-versioner_2.0.0_Linux_x86_64.tar.gz \
   --repo launchbynttdata/launch-ado-automatic-versioner \
   --signer-workflow launchbynttdata/launch-ado-automatic-versioner/.github/workflows/release.yml \
@@ -116,6 +121,10 @@ launch-ado-automatic-versioner_2.0.0_Windows_x86_64.tar.gz
    - The ldflags in `.goreleaser.yml` inject version info
    - Test with `./launch-ado-automatic-versioner version` (or `--version`) after building
 
+5. **Unpublished draft release after workflow failure**
+   - GoReleaser creates the GitHub release as a draft (`replace_existing_draft: true`) and `.github/workflows/release.yml` only publishes it (`gh release edit <tag> --draft=false`) after `attestation.jsonl` uploads successfully
+   - Inspect the failed attestation or upload step in GitHub Actions before re-running; on re-run, `replace_existing_draft: true` automatically replaces the prior unpublished draft for that tag rather than creating a duplicate draft
+
 ### Debug Tips
 
 1. **Test locally first**:
@@ -143,8 +152,8 @@ launch-ado-automatic-versioner_2.0.0_Windows_x86_64.tar.gz
 git tag
 
 # Delete a local tag
-git tag -d v2.0.0-rc1
+git tag -d v1.0.0-rc.1
 
 # Delete a remote tag (be careful!)
-git push --delete origin v2.0.0-rc1
+git push --delete origin v1.0.0-rc.1
 ```
