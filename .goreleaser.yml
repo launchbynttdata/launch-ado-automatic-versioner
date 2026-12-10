@@ -1,6 +1,7 @@
 # GoReleaser configuration for building cross-platform binaries
 # Documentation: https://goreleaser.com
 version: 2
+project_name: launch-ado-automatic-versioner
 
 before:
   hooks:
@@ -72,7 +73,8 @@ changelog:
       - "^chore\\([^)]*\\):"
       - "^style:"
       - "^build\\(deps\\):"
-      - "^Bump "
+      - "^Bump the .+ group "
+      - "^Bump \\S+ from \\S+ to \\S+"
       - Merge pull request
       - Merge branch
   groups:
@@ -90,8 +92,9 @@ changelog:
 
 # GitHub release configuration
 release:
-  # Create a draft release
-  draft: false
+  # Create as a draft; .github/workflows/release.yml publishes after uploading attestation.jsonl
+  draft: true
+  replace_existing_draft: true
 
   # Mark as pre-release if version contains pre-release identifiers
   prerelease: auto

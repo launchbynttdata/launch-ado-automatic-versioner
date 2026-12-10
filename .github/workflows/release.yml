@@ -40,7 +40,7 @@ jobs:
             dist/*.tar.gz
             dist/checksums.txt
 
-      - name: Upload attestation bundle to release
+      - name: Upload attestation bundle and publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
@@ -50,3 +50,4 @@ jobs:
           [ -s "$BUNDLE_PATH" ]
           cp -- "$BUNDLE_PATH" dist/attestation.jsonl
           gh release upload "$RELEASE_TAG" dist/attestation.jsonl --clobber
+          gh release edit "$RELEASE_TAG" --draft=false
