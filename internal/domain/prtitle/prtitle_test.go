@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
 )
 
 func TestResolveValidTitles(t *testing.T) {

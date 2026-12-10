@@ -35,3 +35,16 @@ updates:
         applies-to: version-updates
         patterns:
           - "*"
+    ignore:
+      # Stay on Ubuntu LTS (even-year .04 releases); skip .10 interim releases and odd-year cycles
+      - dependency-name: "ubuntu"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "ubuntu"
+        versions:
+          - ">= 25.0, < 26.0"
+          - ">= 26.10, < 27.0"
+          - ">= 27.0, < 28.0"
+          - ">= 28.10, < 29.0"
+          - ">= 29.0, < 30.0"
+          - ">= 30.10, < 31.0"
+          - ">= 31.0, < 32.0"

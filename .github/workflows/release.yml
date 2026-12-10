@@ -8,12 +8,34 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag is on main
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          git fetch --no-tags origin "+refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+          TAG_COMMIT=$(git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}")
+          HEAD_COMMIT=$(git rev-parse --verify "HEAD^{commit}")
+          if [ "$TAG_COMMIT" != "$HEAD_COMMIT" ]; then
+            echo "::error::Checked-out HEAD (${HEAD_COMMIT}) does not match tag ${RELEASE_TAG} (${TAG_COMMIT})."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$TAG_COMMIT" refs/remotes/origin/main; then
+            echo "::error::Release tag ${RELEASE_TAG} (${TAG_COMMIT}) is not an ancestor of main."
+            exit 1
+          fi
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -27,3 +49,67 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Attest release artifacts
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/checksums.txt
+
+      - name: Upload attestation bundle and publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          [ -s "$BUNDLE_PATH" ]
+          [ -s dist/checksums.txt ]
+          cp -- "$BUNDLE_PATH" dist/attestation.jsonl
+          gh release upload "$RELEASE_TAG" dist/attestation.jsonl --clobber
+          VERSION="${RELEASE_TAG#v}"
+          LINUX_AMD64_SHA256=$(awk -v f="launch-ado-automatic-versioner_${VERSION}_Linux_x86_64.tar.gz" '$2 == f {print $1; count++} END {if (count != 1) exit 1}' dist/checksums.txt)
+          printf '%s\n' "$LINUX_AMD64_SHA256" | grep -Eq '^[0-9a-fA-F]{64}$'
+          DRAFT_BODY=$(gh release view "$RELEASE_TAG" --json body --jq '.body // ""')
+          {
+            if [ -n "$DRAFT_BODY" ]; then
+              printf '%s\n\n' "$DRAFT_BODY"
+            fi
+            cat <<'EOF'
+          ### Pipeline Pinning & Checksums
+
+          For Linux x86_64 Azure Pipelines agents:
+
+          ```yaml
+          variables:
+          EOF
+            printf "  AAV_VERSION: '%s'\n" "$VERSION"
+            printf "  AAV_SHA256: '%s'\n" "$LINUX_AMD64_SHA256"
+            cat <<'EOF'
+          ```
+
+          Verify the archive against the attached Sigstore provenance bundle:
+
+          ```bash
+          EOF
+            printf 'gh attestation verify "launch-ado-automatic-versioner_%s_Linux_x86_64.tar.gz" \\\n' "$VERSION"
+            cat <<'EOF'
+            --repo launchbynttdata/launch-ado-automatic-versioner \
+            --signer-workflow launchbynttdata/launch-ado-automatic-versioner/.github/workflows/release.yml \
+          EOF
+            printf '  --source-ref "refs/tags/%s" \\\n' "$RELEASE_TAG"
+            cat <<'EOF'
+            --deny-self-hosted-runners \
+            --bundle attestation.jsonl
+          ```
+
+          #### SHA-256 Checksums
+
+          ```text
+          EOF
+            cat dist/checksums.txt
+            printf '```\n'
+          } > dist/release-notes.md
+          gh release edit "$RELEASE_TAG" --notes-file dist/release-notes.md --draft=false
