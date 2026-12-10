@@ -66,6 +66,50 @@ jobs:
         run: |
           set -euo pipefail
           [ -s "$BUNDLE_PATH" ]
+          [ -s dist/checksums.txt ]
           cp -- "$BUNDLE_PATH" dist/attestation.jsonl
           gh release upload "$RELEASE_TAG" dist/attestation.jsonl --clobber
-          gh release edit "$RELEASE_TAG" --draft=false
+          VERSION="${RELEASE_TAG#v}"
+          LINUX_AMD64_SHA256=$(awk -v f="launch-ado-automatic-versioner_${VERSION}_Linux_x86_64.tar.gz" '$2 == f {print $1; count++} END {if (count != 1) exit 1}' dist/checksums.txt)
+          printf '%s\n' "$LINUX_AMD64_SHA256" | grep -Eq '^[0-9a-fA-F]{64}$'
+          DRAFT_BODY=$(gh release view "$RELEASE_TAG" --json body --jq '.body // ""')
+          {
+            if [ -n "$DRAFT_BODY" ]; then
+              printf '%s\n\n' "$DRAFT_BODY"
+            fi
+            cat <<'EOF'
+          ### Pipeline Pinning & Checksums
+
+          For Linux x86_64 Azure Pipelines agents:
+
+          ```yaml
+          variables:
+          EOF
+            printf "  AAV_VERSION: '%s'\n" "$VERSION"
+            printf "  AAV_SHA256: '%s'\n" "$LINUX_AMD64_SHA256"
+            cat <<'EOF'
+          ```
+
+          Verify the archive against the attached Sigstore provenance bundle:
+
+          ```bash
+          EOF
+            printf 'gh attestation verify "launch-ado-automatic-versioner_%s_Linux_x86_64.tar.gz" \\\n' "$VERSION"
+            cat <<'EOF'
+            --repo launchbynttdata/launch-ado-automatic-versioner \
+            --signer-workflow launchbynttdata/launch-ado-automatic-versioner/.github/workflows/release.yml \
+          EOF
+            printf '  --source-ref "refs/tags/%s" \\\n' "$RELEASE_TAG"
+            cat <<'EOF'
+            --deny-self-hosted-runners \
+            --bundle attestation.jsonl
+          ```
+
+          #### SHA-256 Checksums
+
+          ```text
+          EOF
+            cat dist/checksums.txt
+            printf '```\n'
+          } > dist/release-notes.md
+          gh release edit "$RELEASE_TAG" --notes-file dist/release-notes.md --draft=false

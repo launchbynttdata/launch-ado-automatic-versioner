@@ -106,4 +106,4 @@ release:
   header: |
     ## Release {{.Version}}
 
-    Welcome to this new release!
+    See [CHANGELOG.md](https://github.com/launchbynttdata/launch-ado-automatic-versioner/blob/{{.Tag}}/CHANGELOG.md) for upgrade guidance and breaking changes, and [Running in Azure Pipelines](https://github.com/launchbynttdata/launch-ado-automatic-versioner/blob/{{.Tag}}/README.md#running-in-azure-pipelines) for verified pipeline setup.
