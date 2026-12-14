@@ -1,6 +1,6 @@
 # This makefile provides targets that mirror the CI pipeline and help with development
 
-.PHONY: help test lint security vulnerability-check build clean setup deps deps-clean verify mod-tidy-check all ci-local
+.PHONY: help test vet lint security vulnerability-check cyclo build clean setup deps deps-clean verify mod-tidy-check all ci-local
 
 # =============================================================================
 # Configuration
@@ -60,9 +60,11 @@ help:
 	@echo ""
 	@echo "  $(GREEN)Testing targets (mirror CI):$(NC)"
 	@echo "    test               - Run all tests with race detection and coverage"
+	@echo "    vet                - Run go vet static analysis"
 	@echo "    lint               - Run golangci-lint"
 	@echo "    security           - Run Gosec security scanner"
 	@echo "    vulnerability-check- Run govulncheck for vulnerability scanning"
+	@echo "    cyclo              - Run gocyclo cyclomatic complexity check"
 	@echo "    build              - Build binaries for multiple platforms"
 	@echo "    mod-tidy-check     - Check if go mod tidy is needed"
 	@echo ""
@@ -90,7 +92,7 @@ help:
 	@echo "    next-rc-version    - Show next RC version (usage: make next-rc-version TYPE=patch)"
 	@echo ""
 	@echo "  $(GREEN)Convenience targets:$(NC)"
-	@echo "    all                - Run all quality checks (test, lint, security, vuln-check)"
+	@echo "    all                - Run all quality checks (test, vet, lint, security, vuln-check, cyclo, mod-tidy-check)"
 	@echo "    ci-local           - Run the same checks as CI pipeline"
 
 # =============================================================================
@@ -146,6 +148,7 @@ deps:
 	$(call print_info,Verifying dependencies...)
 	@go mod verify || (echo "$(YELLOW)Module cache corrupted, cleaning and retrying...$(NC)" && go clean -modcache && go mod download && go mod verify)
 	$(call print_info,Installing Go tools pinned in go.mod...)
+	go install github.com/fzipp/gocyclo/cmd/gocyclo
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 	go install github.com/securego/gosec/v2/cmd/gosec
 	go install golang.org/x/vuln/cmd/govulncheck
@@ -165,6 +168,7 @@ verify:
 verify-tools:
 	$(call print_info,Verifying development tools...)
 	@echo "Go version: $$(go version)"
+	@echo "gocyclo: $$(command -v gocyclo 2>/dev/null || echo 'not installed')"
 	@echo "golangci-lint version: $$(golangci-lint version)"
 	@echo "govulncheck version: $$(govulncheck -version 2>/dev/null || echo 'not installed')"
 	@echo "gosec version: $$(gosec -version 2>/dev/null || echo 'gosec not available')"
@@ -247,6 +251,12 @@ test:
 	$(call print_info,Coverage report:)
 	go tool cover -func=coverage.out
 
+## vet: Run go vet static analysis
+vet:
+	$(call print_info,Running go vet...)
+	go vet ./...
+	$(call print_success,go vet completed!)
+
 ## lint: Run golangci-lint
 lint: check-golangci-lint-version
 	$(call print_info,Running linter...)
@@ -267,14 +277,20 @@ check-golangci-lint-version:
 ## security: Run Gosec security scanner
 security:
 	$(call print_info,Running security scan...)
-	gosec -no-fail -fmt text ./...
+	gosec -fmt text ./...
 	$(call print_success,Security scan completed!)
 
 ## vulnerability-check: Run govulncheck
 vulnerability-check:
 	$(call print_info,Checking for vulnerabilities...)
-	govulncheck ./...
+	govulncheck -scan=symbol ./...
 	$(call print_success,Vulnerability check completed!)
+
+## cyclo: Run gocyclo cyclomatic complexity check
+cyclo:
+	$(call print_info,Running cyclomatic complexity check...)
+	gocyclo -over 30 .
+	$(call print_success,Cyclomatic complexity check completed!)
 
 ## mod-tidy-check: Check if go mod tidy is needed
 mod-tidy-check:
@@ -556,7 +572,7 @@ next-rc-version:
 # =============================================================================
 
 ## all: Run all quality checks
-all: deps test lint security vulnerability-check mod-tidy-check
+all: deps test vet lint security vulnerability-check cyclo mod-tidy-check
 	$(call print_success,All quality checks passed!)
 
 ## ci-local: Run the same checks as CI pipeline

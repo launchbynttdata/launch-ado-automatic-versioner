@@ -65,7 +65,7 @@ git push origin v2.0.0
   1. `Verify tag is on main` confirms the checked-out commit matches the tag and is an ancestor of `main`.
   2. GoReleaser builds artifacts and creates a **draft** release (`draft: true` in `.goreleaser.yml`).
   3. `actions/attest` signs the release archives and `checksums.txt` into `attestation.jsonl`.
-  4. The final step uploads `attestation.jsonl`, appends a `Pipeline Pinning & Checksums` section (computed from `dist/checksums.txt`) to the draft release body, and publishes the draft (`gh release edit <tag> --notes-file dist/release-notes.md --draft=false`). If attestation or upload fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
+  4. The final step uploads `attestation.jsonl`, appends a `Pipeline Pinning & Checksums` section (computed from `dist/checksums.txt`) to the draft release body, and publishes the draft (`gh release edit <tag> --notes-file dist/release-notes.md --draft=false`). If attestation, upload, checksum extraction, or release-notes generation fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
 - Check the Releases page to confirm the release is published with `attestation.jsonl` attached
 
 ### 3. Verify Release Artifacts
@@ -125,8 +125,8 @@ launch-ado-automatic-versioner_2.0.0_Windows_x86_64.tar.gz
    - Test with `./launch-ado-automatic-versioner version` (or `--version`) after building
 
 5. **Unpublished draft release after workflow failure**
-   - GoReleaser creates the GitHub release as a draft (`replace_existing_draft: true`) and `.github/workflows/release.yml` only publishes it (`gh release edit <tag> --draft=false`) after `attestation.jsonl` uploads successfully
-   - Inspect the failed attestation or upload step in GitHub Actions before re-running; on re-run, `replace_existing_draft: true` automatically replaces the prior unpublished draft for that tag rather than creating a duplicate draft
+   - GoReleaser creates the GitHub release as a draft (`replace_existing_draft: true`) and `.github/workflows/release.yml` only publishes it (`gh release edit <tag> --notes-file dist/release-notes.md --draft=false`) after `attestation.jsonl` uploads and `dist/release-notes.md` (with the extracted `Linux_x86_64` SHA-256 pin and checksums) is generated successfully
+   - Inspect the failed attestation, upload, checksum-extraction, or release-notes step in GitHub Actions before re-running (avoid manually running bare `gh release edit <tag> --draft=false`, which would publish the draft without the appended pinning and checksum section); on re-run, `replace_existing_draft: true` automatically replaces the prior unpublished draft for that tag rather than creating a duplicate draft
 
 ### Debug Tips
 

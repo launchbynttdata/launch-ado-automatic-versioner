@@ -18,7 +18,7 @@ repos:
 
   # Keep golangci-lint revision aligned with go.mod and .github/workflows/ci.yml.
   - repo: https://github.com/golangci/golangci-lint
-    rev: 25c5369a93aacb8cccea0d46e1569ca4a194564d # v2.15.0
+    rev: 4142a21e995c290ebc506d2009f7d12be660f01d # v2.16.0
     hooks:
       - id: golangci-lint
 
@@ -52,5 +52,17 @@ repos:
         name: go security check
         language: system
         entry: bash -c 'go run github.com/securego/gosec/v2/cmd/gosec ./...'
+        pass_filenames: false
+        types: [go]
+      - id: go-cyclo
+        name: go cyclomatic complexity check
+        language: system
+        entry: bash -c 'go run github.com/fzipp/gocyclo/cmd/gocyclo -over 30 .'
+        pass_filenames: false
+        types: [go]
+      - id: go-vulncheck
+        name: go vulnerability check
+        language: system
+        entry: bash -c 'go run golang.org/x/vuln/cmd/govulncheck -scan=symbol ./...'
         pass_filenames: false
         types: [go]

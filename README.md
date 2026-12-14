@@ -119,10 +119,11 @@ steps:
       AGENT_TEMP_DIR: $(Agent.TempDirectory)
 ```
 
-#### 2. PR validation job (`pr-label`)
+#### 2. PR validation and post-merge release tagging jobs
 
 ```yaml
 jobs:
+  # PR validation job (pr-label)
   - job: LabelPR
     condition: eq(variables['Build.Reason'], 'PullRequest')
     steps:
@@ -160,12 +161,8 @@ jobs:
       #     AAV_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
       #     AAV_USE_PR_TITLE: 'true'
       #     AAV_ALLOW_BRANCH_NAME_FALLBACK: 'true'
-```
 
-#### 3. Post-merge release tagging job (`infer-bump` + `create-tag`)
-
-```yaml
-jobs:
+  # Post-merge release tagging job (infer-bump + create-tag)
   - job: TagRelease
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
     steps:
@@ -327,7 +324,7 @@ The tests call `go run ./cmd/aav ...` so they verify the built binary end-to-end
 
 ## Contributing
 
-- Go 1.27.4+ is required (for standard library security patches). Run `make deps` to install dependencies and Go tools, then `make ci-local` to mirror CI locally.
+- Go 1.27.5+ is required (for standard library security patches). Run `make deps` to install dependencies and Go tools, then `make ci-local` to mirror CI locally.
 - Keep Go modules tidy and run `go test ./...` before submitting changes.
 - Follow the layered architecture: keep business logic separate from Azure SDK calls and CLI plumbing.
 - Add unit tests alongside any new exported behavior. Mock the ADO client for service tests.
@@ -340,9 +337,9 @@ Apache License 2.0. See [LICENSE](LICENSE) for details.
 ## Configuration Files
 
 - `.tool-versions` - mise versions for golang and pre-commit
-- `tools/tools.go` - Development tool dependencies (golangci-lint, gosec, govulncheck)
+- `tools/tools.go` - Development tool dependencies (gocyclo, golangci-lint, gosec, govulncheck)
 - `.goreleaser.yml` - GoReleaser configuration for builds and releases
-- `.github/workflows/ci.yml` - CI pipeline (tests, linting, security)
+- `.github/workflows/ci.yml` - CI pipeline (tests, vet, linting, complexity, security)
 - `.github/workflows/release.yml` - Release pipeline
 - `.golangci.yml` - Linter configuration
 - `.github/dependabot.yml` - Dependency update configuration
@@ -357,7 +354,7 @@ Apache License 2.0. See [LICENSE](LICENSE) for details.
 
 ### Development Tooling
 
-We use **mise** for top-level ecosystems only (golang, pre-commit via `.tool-versions`). Go development tools (golangci-lint, gosec, govulncheck) are installed via the Makefile:
+We use **mise** for top-level ecosystems only (golang, pre-commit via `.tool-versions`). Go development tools (gocyclo, golangci-lint, gosec, govulncheck) are installed via the Makefile:
 
 ```bash
 mise install          # Install golang and pre-commit from .tool-versions
@@ -372,10 +369,10 @@ Tools are tracked in `tools/tools.go` using the [standard Go pattern](https://go
 
 | Concern | Impact |
 | --- | --- |
-| **Application binary** | None. The tools package is excluded from builds (`//go:build tools`). Your shipped binary does not include golangci-lint, gosec, or govulncheck. |
+| **Application binary** | None. The tools package is excluded from builds (`//go:build tools`). Your shipped binary does not include gocyclo, golangci-lint, gosec, or govulncheck. |
 | **Runtime attack surface** | None. The tools are separate executables used only in development and CI, not in production. |
 | **go.sum / module cache** | Larger. Tool dependencies are downloaded and checksummed. This affects local dev and CI, not the released artifact. |
-| **govulncheck output** | May report vulnerabilities in tool dependencies. Those affect the tool binaries only, not your application at runtime. |
+| **govulncheck output** | Runs with `-scan=symbol` and fails only on vulnerabilities reachable from `aav`'s symbol call graph (`tools/tools.go` is excluded from normal builds via `//go:build tools`). |
 
 You are not inheriting the tools' security issues into your code—you are tracking their versions for reproducible development and CI.
 
@@ -384,8 +381,10 @@ You are not inheriting the tools' security issues into your code—you are track
 This project includes several CI checks:
 
 - **Tests**: Unit tests with race detection and coverage
+- **Vet**: `go vet` static analysis
 - **Linting**: golangci-lint with multiple linters enabled
-- **Security**: Gosec security scanner and govulncheck
+- **Cyclomatic Complexity**: gocyclo (`-over 30`)
+- **Security**: Gosec security scanner and govulncheck (`-scan=symbol`)
 - **Builds**: Cross-platform build verification
 - **Dependencies**: Go mod tidy verification
 
