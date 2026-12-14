@@ -37,7 +37,7 @@ By participating in this project, you agree to abide by our Code of Conduct. Ple
 
 ### Prerequisites
 
-- Go 1.21 or later
+- Go 1.27.5 or later
 - Git
 - golangci-lint (for linting)
 - GoReleaser (for testing releases)

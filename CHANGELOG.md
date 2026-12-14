@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.0.0] - 2026-12-10
+## [2.0.0] - 2026-12-14
 
 ### Upgrading to v2.0.0
 
@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **BREAKING:** Updated Go module path to `github.com/launchbynttdata/launch-ado-automatic-versioner/v2` for Go v2 semantic import versioning (install via `go install github.com/launchbynttdata/launch-ado-automatic-versioner/v2@v2.0.0`).
-- Updated minimum Go toolchain version and Docker builder base image (`golang:1.27.4`, pinned by SHA-256 digest) to Go `1.27.4`.
+- Updated minimum Go toolchain version and Docker builder base image (`golang:1.27.5`, pinned by SHA-256 digest) to Go `1.27.5`.
 - Updated Docker runtime base image from `ubuntu:24.04` to `ubuntu:26.04` LTS (pinned by SHA-256 digest).
 
 ### Fixed
