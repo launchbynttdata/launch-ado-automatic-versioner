@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/cli"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/cli/exitcodes"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/cli"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/cli/exitcodes"
 )
 
 func main() {

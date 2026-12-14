@@ -3,7 +3,7 @@ package branchmap
 import (
 	"strings"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
 )
 
 // Mapping defines the branch prefixes that imply a semantic version bump intent.

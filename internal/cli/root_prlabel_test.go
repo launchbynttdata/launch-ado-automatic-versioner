@@ -11,11 +11,11 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/cli/exitcodes"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/config"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/prtitle"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/pipeline"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/services/prlabel"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/cli/exitcodes"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/config"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/prtitle"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/pipeline"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/services/prlabel"
 )
 
 func TestMapPRLabelErrorExitCodes(t *testing.T) {

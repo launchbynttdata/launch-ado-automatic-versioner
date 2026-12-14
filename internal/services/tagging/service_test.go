@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/ado/adotest"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/tagplan"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/ado/adotest"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/tagplan"
 )
 
 const (

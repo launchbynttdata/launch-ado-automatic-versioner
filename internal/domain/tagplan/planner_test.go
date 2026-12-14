@@ -3,7 +3,7 @@ package tagplan
 import (
 	"testing"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/domain/bump"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/domain/bump"
 )
 
 const (

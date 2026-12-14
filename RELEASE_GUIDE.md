@@ -45,29 +45,48 @@ goreleaser release --snapshot --clean
 ## Release Process
 
 ### 1. Create a Release Tag
+Release tags must point to a commit on `main` (enforced by `.github/workflows/release.yml`). Repository tag rulesets restrict tag creation to repository administrators and prevent moving or deleting published tags.
+
 ```bash
 # Ensure you're on main branch
 git checkout main
 git pull origin main
 
 # Tag the release
-git tag -a v0.1.0 -m "Initial release v0.1.0"
+git tag -a v2.0.0 -m "Release v2.0.0"
 
 # Push the tag to trigger the release workflow
-git push origin v0.1.0
+git push origin v2.0.0
 ```
 
 ### 2. Monitor the Release
 - Go to GitHub Actions tab in your repository
-- Watch the "Release" workflow
-- Check the Releases page for the new release
+- Watch the "Release" workflow:
+  1. `Verify tag is on main` confirms the checked-out commit matches the tag and is an ancestor of `main`.
+  2. GoReleaser builds artifacts and creates a **draft** release (`draft: true` in `.goreleaser.yml`).
+  3. `actions/attest` signs the release archives and `checksums.txt` into `attestation.jsonl`.
+  4. The final step uploads `attestation.jsonl`, appends a `Pipeline Pinning & Checksums` section (computed from `dist/checksums.txt`) to the draft release body, and publishes the draft (`gh release edit <tag> --notes-file dist/release-notes.md --draft=false`). If attestation or upload fails, an unpublished draft remains on GitHub Releases rather than an incomplete live release.
+- Check the Releases page to confirm the release is published with `attestation.jsonl` attached
 
 ### 3. Verify Release Artifacts
 The release should include:
 - Binary archives for each platform
-- Checksums file
+- Checksums file (`checksums.txt`)
+- Signed SLSA build provenance bundle (`attestation.jsonl`)
 - Automated changelog
-- Release notes
+- Release notes (including copy-pasteable `Pipeline Pinning & Checksums`)
+
+Verify both the SHA-256 digest and the published Sigstore bundle (`--bundle` requires no GitHub token or GitHub API call; full air-gapped verification also adds `--custom-trusted-root`):
+```bash
+shasum -a 256 -c --ignore-missing checksums.txt
+
+gh attestation verify launch-ado-automatic-versioner_2.0.0_Linux_x86_64.tar.gz \
+  --repo launchbynttdata/launch-ado-automatic-versioner \
+  --signer-workflow launchbynttdata/launch-ado-automatic-versioner/.github/workflows/release.yml \
+  --source-ref refs/tags/v2.0.0 \
+  --deny-self-hosted-runners \
+  --bundle attestation.jsonl
+```
 
 ## Supported Platforms
 
@@ -78,11 +97,11 @@ The configuration builds for:
 
 ## Binary Names
 
-Generated binaries follow this pattern:
+Generated archives follow this pattern:
 ```
-ai-code-template-go_v0.1.0_Darwin_arm64.tar.gz
-ai-code-template-go_v0.1.0_Linux_x86_64.tar.gz
-ai-code-template-go_v0.1.0_Windows_x86_64.zip
+launch-ado-automatic-versioner_2.0.0_Darwin_arm64.tar.gz
+launch-ado-automatic-versioner_2.0.0_Linux_x86_64.tar.gz
+launch-ado-automatic-versioner_2.0.0_Windows_x86_64.tar.gz
 ```
 
 ## Troubleshooting
@@ -98,19 +117,23 @@ ai-code-template-go_v0.1.0_Windows_x86_64.zip
    - Run `goreleaser check` locally
 
 3. **"Permission denied" on GitHub**
-   - Ensure the workflow has `contents: write` permissions
+   - Ensure the workflow has `contents: write`, `id-token: write`, and `attestations: write` permissions
    - Check that `GITHUB_TOKEN` is properly configured
 
 4. **Missing version information**
    - The ldflags in `.goreleaser.yml` inject version info
-   - Test with `./binary --version` after building
+   - Test with `./launch-ado-automatic-versioner version` (or `--version`) after building
+
+5. **Unpublished draft release after workflow failure**
+   - GoReleaser creates the GitHub release as a draft (`replace_existing_draft: true`) and `.github/workflows/release.yml` only publishes it (`gh release edit <tag> --draft=false`) after `attestation.jsonl` uploads successfully
+   - Inspect the failed attestation or upload step in GitHub Actions before re-running; on re-run, `replace_existing_draft: true` automatically replaces the prior unpublished draft for that tag rather than creating a duplicate draft
 
 ### Debug Tips
 
 1. **Test locally first**:
    ```bash
    goreleaser build --snapshot --clean
-   ./dist/ai-code-template-go_linux_amd64_v1/ai-code-template-go --version
+   ./dist/default_linux_amd64_v1/launch-ado-automatic-versioner version
    ```
 
 2. **Check workflow logs** in GitHub Actions
@@ -127,13 +150,12 @@ ai-code-template-go_v0.1.0_Windows_x86_64.zip
 - `v1.0.0-rc.1` - Release candidate
 
 ### Tag Management
+Pushed remote tags are immutable under repository tag protection. Only delete a local tag before pushing it to `origin`:
+
 ```bash
 # List all tags
 git tag
 
-# Delete a local tag
-git tag -d v0.1.0
-
-# Delete a remote tag (be careful!)
-git push --delete origin v0.1.0
+# Delete a local tag (before pushing)
+git tag -d v1.0.0-rc.1
 ```

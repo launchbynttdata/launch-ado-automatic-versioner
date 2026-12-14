@@ -1,6 +1,7 @@
 # GoReleaser configuration for building cross-platform binaries
 # Documentation: https://goreleaser.com
 version: 2
+project_name: launch-ado-automatic-versioner
 
 before:
   hooks:
@@ -37,7 +38,7 @@ builds:
 
     # Linker flags for smaller binaries and version info
     ldflags:
-      - "-s -w -X github.com/launchbynttdata/launch-ado-automatic-versioner/internal/version.Version={{.Version}} -X github.com/launchbynttdata/launch-ado-automatic-versioner/internal/version.BuildDate={{.Date}}"
+      - "-s -w -X github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/version.Version={{.Version}} -X github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/version.BuildDate={{.Date}}"
 
 archives:
   - id: "default"
@@ -69,23 +70,31 @@ changelog:
       - "^test:"
       - "^ci:"
       - "^chore:"
+      - "^chore\\([^)]*\\):"
       - "^style:"
+      - "^build\\(deps\\):"
+      - "^Bump the .+ group "
+      - "^Bump \\S+ from \\S+ to \\S+"
       - Merge pull request
       - Merge branch
   groups:
-    - title: Features
-      regexp: "^.*feat[(\\w)]*:+.*$"
+    - title: 'Breaking Changes'
+      regexp: '^.*?\w+(\([^)]*\))?!:+.*$'
       order: 0
-    - title: 'Bug fixes'
-      regexp: "^.*fix[(\\w)]*:+.*$"
+    - title: Features
+      regexp: '^.*?feat(\([^)]*\))?:+.*$'
       order: 1
+    - title: 'Bug fixes'
+      regexp: '^.*?fix(\([^)]*\))?:+.*$'
+      order: 2
     - title: Others
       order: 999
 
 # GitHub release configuration
 release:
-  # Create a draft release
-  draft: false
+  # Create as a draft; .github/workflows/release.yml publishes after uploading attestation.jsonl
+  draft: true
+  replace_existing_draft: true
 
   # Mark as pre-release if version contains pre-release identifiers
   prerelease: auto
@@ -97,4 +106,4 @@ release:
   header: |
     ## Release {{.Version}}
 
-    Welcome to this new release!
+    See [CHANGELOG.md](https://github.com/launchbynttdata/launch-ado-automatic-versioner/blob/{{.Tag}}/CHANGELOG.md) for upgrade guidance and breaking changes, and [Running in Azure Pipelines](https://github.com/launchbynttdata/launch-ado-automatic-versioner/blob/{{.Tag}}/README.md#running-in-azure-pipelines) for verified pipeline setup.

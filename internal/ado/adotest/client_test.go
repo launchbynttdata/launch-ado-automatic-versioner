@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/launchbynttdata/launch-ado-automatic-versioner/internal/ado"
+	"github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/ado"
 )
 
 func TestDeleteRefRequiresCurrentRefObjectID(t *testing.T) {

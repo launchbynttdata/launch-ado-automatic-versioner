@@ -14,8 +14,8 @@ MAIN_DIR ?= .
 AAV_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 AAV_BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 LD_FLAGS := -s -w \
-	-X github.com/launchbynttdata/launch-ado-automatic-versioner/internal/version.Version=$(AAV_VERSION) \
-	-X github.com/launchbynttdata/launch-ado-automatic-versioner/internal/version.BuildDate=$(AAV_BUILD_DATE)
+	-X github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/version.Version=$(AAV_VERSION) \
+	-X github.com/launchbynttdata/launch-ado-automatic-versioner/v2/internal/version.BuildDate=$(AAV_BUILD_DATE)
 
 # Colors for output
 GREEN := \033[32m

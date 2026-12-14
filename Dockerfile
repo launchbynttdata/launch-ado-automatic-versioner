@@ -8,7 +8,7 @@ COPY . .
 
 RUN go build -o /${BINARY_NAME} ./cmd/aav/
 
-FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5 AS final
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS final
 
 ARG BINARY_NAME=aav
 # Install ca-certificates for HTTPS requests
