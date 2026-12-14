@@ -119,10 +119,11 @@ steps:
       AGENT_TEMP_DIR: $(Agent.TempDirectory)
 ```
 
-#### 2. PR validation job (`pr-label`)
+#### 2. PR validation and post-merge release tagging jobs
 
 ```yaml
 jobs:
+  # PR validation job (pr-label)
   - job: LabelPR
     condition: eq(variables['Build.Reason'], 'PullRequest')
     steps:
@@ -160,12 +161,8 @@ jobs:
       #     AAV_SOURCE_BRANCH: $(System.PullRequest.SourceBranch)
       #     AAV_USE_PR_TITLE: 'true'
       #     AAV_ALLOW_BRANCH_NAME_FALLBACK: 'true'
-```
 
-#### 3. Post-merge release tagging job (`infer-bump` + `create-tag`)
-
-```yaml
-jobs:
+  # Post-merge release tagging job (infer-bump + create-tag)
   - job: TagRelease
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
     steps:
